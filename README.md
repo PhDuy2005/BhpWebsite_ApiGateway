@@ -63,4 +63,16 @@ Routing is defined in `src/main/resources/application.yaml`; CORS is configured 
 ./gradlew clean build
 ```
 
-These commands are configured or derived from the project build/CI setup; they have not been executed as part of this documentation draft.
+The build runs the configured Gradle checks.
+
+## Routing, limits and security
+
+The configured path predicates in `src/main/resources/application.yaml` are the route allowlist: management owns identity and learning operations, while exam owns examinations, attempts, OMR and dashboard routes. OpenAPI requests are rewritten to the respective downstream specification. Gateway health is available at `/actuator/health`; exposure defaults to `health,info,gateway` and should be restricted for deployment.
+
+CORS defaults to the two local origins listed above, allows credentials and GET, POST, PUT, PATCH, DELETE and OPTIONS. Set an explicit trusted origin list for each environment. CORS is a browser policy, not authorization; downstream services must enforce access controls.
+
+`app.rate-limit` declares enabled, capacity 60, refill 60 and period 60000 ms, but the current source contains no limiter consuming these properties. No request identity, enforcement or 429 behavior is established. Add and test an actual limiter separately before relying on it.
+
+The default multipart limits are 100 MB per file and 110 MB per request at the gateway, versus 50 MB per file and 50 MB per request in both downstream services. A request must satisfy every applicable limit; multipart overhead means a file near 50 MB may exceed the downstream request limit. This affects exam PDF/OMR uploads as well as management uploads. Verify behavior end to end before changing limits and align the services separately if larger uploads are required.
+
+These defaults are for development. Restrict published ports and actuator endpoints, use TLS and a reverse proxy, and review downstream authorization, logs and secrets before exposure. The gateway alone is not a security boundary.
